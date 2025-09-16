@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CHM文件转换工具 - Web版</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 40px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            font-weight: 300;
+        }
+
+        .header p {
+            font-size: 1.2em;
+            opacity: 0.9;
+        }
+
+        .main-content {
+            padding: 40px;
+        }
+
+        .upload-section {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 30px;
+            margin-bottom: 30px;
+            border: 2px dashed #dee2e6;
+            transition: all 0.3s ease;
+        }
+
+        .upload-section:hover {
+            border-color: #667eea;
+            background: #f0f2ff;
+        }
+
+        .upload-section.dragover {
+            border-color: #667eea;
+            background: #e8f0fe;
+            transform: scale(1.02);
+        }
+
+        .upload-form {
+            text-align: center;
+        }
+
+        .file-input-wrapper {
+            position: relative;
+            display: inline-block;
+            margin-bottom: 20px;
+        }
+
+        .file-input {
+            position: absolute;
+            opacity: 0;
+            width: 100%;
+            height: 100%;
+            cursor: pointer;
+        }
+
+        .file-input-button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px 30px;
+            border-radius: 10px;
+            border: none;
+            font-size: 1.1em;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: inline-block;
+        }
+
+        .file-input-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        .format-selection {
+            margin: 20px 0;
+        }
+
+        .format-selection label {
+            display: inline-block;
+            margin: 0 15px;
+            font-weight: 500;
+        }
+
+        .format-selection input[type="radio"] {
+            margin-right: 8px;
+            transform: scale(1.2);
+        }
+
+        .convert-button {
+            background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+            color: white;
+            padding: 15px 40px;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.2em;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-top: 20px;
+        }
+
+        .convert-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(40, 167, 69, 0.3);
+        }
+
+        .convert-button:disabled {
+            background: #6c757d;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .progress-section {
+            display: none;
+            text-align: center;
+            margin: 20px 0;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 20px;
+            background: #e9ecef;
+            border-radius: 10px;
+            overflow: hidden;
+            margin: 10px 0;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        .results-section {
+            margin-top: 30px;
+        }
+
+        .results-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .result-card {
+            background: white;
+            border: 1px solid #dee2e6;
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+            transition: all 0.3s ease;
+        }
+
+        .result-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 30px rgba(0,0,0,0.15);
+        }
+
+        .result-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .result-title {
+            font-size: 1.2em;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .result-type {
+            background: #667eea;
+            color: white;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.8em;
+            text-transform: uppercase;
+        }
+
+        .result-info {
+            color: #666;
+            margin-bottom: 15px;
+        }
+
+        .result-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.9em;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            display: inline-block;
+            text-align: center;
+        }
+
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #5a6fd8;
+        }
+
+        .btn-danger {
+            background: #dc3545;
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #c82333;
+        }
+
+        .alert {
+            padding: 15px;
+            border-radius: 10px;
+            margin: 20px 0;
+            display: none;
+        }
+
+        .alert-success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .alert-error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .file-info {
+            background: #e9ecef;
+            padding: 15px;
+            border-radius: 10px;
+            margin: 15px 0;
+            display: none;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            margin: 20px 0;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 10px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .empty-state {
+            text-align: center;
+            color: #666;
+            padding: 40px;
+            font-style: italic;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                margin: 10px;
+                border-radius: 15px;
+            }
+            
+            .header {
+                padding: 30px 20px;
+            }
+            
+            .header h1 {
+                font-size: 2em;
+            }
+            
+            .main-content {
+                padding: 20px;
+            }
+            
+            .results-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📚 CHM文件转换工具</h1>
+            <p>支持CHM文件转换为TXT、HTML和网站格式</p>
+        </div>
+
+        <div class="main-content">
+            <!-- 上传区域 -->
+            <div class="upload-section" id="uploadSection">
+                <div class="upload-form">
+                    <h3>选择CHM文件进行转换</h3>
+                    <div class="file-input-wrapper">
+                        <input type="file" id="fileInput" class="file-input" accept=".chm">
+                        <button class="file-input-button">📁 选择CHM文件</button>
+                    </div>
+                    
+                    <div class="format-selection">
+                        <label>
+                            <input type="radio" name="format" value="txt" checked>
+                            📄 TXT格式
+                        </label>
+                        <label>
+                            <input type="radio" name="format" value="html">
+                            🌐 HTML格式
+                        </label>
+                        <label>
+                            <input type="radio" name="format" value="website">
+                            🏠 网站格式
+                        </label>
+                    </div>
+
+                    <div class="file-info" id="fileInfo">
+                        <strong>已选择文件:</strong> <span id="fileName"></span><br>
+                        <strong>文件大小:</strong> <span id="fileSize"></span>
+                    </div>
+
+                    <button class="convert-button" id="convertButton" disabled>🚀 开始转换</button>
+                </div>
+            </div>
+
+            <!-- 进度显示 -->
+            <div class="progress-section" id="progressSection">
+                <div class="loading">
+                    <div class="spinner"></div>
+                    <p>正在转换中，请稍候...</p>
+                </div>
+            </div>
+
+            <!-- 消息提示 -->
+            <div class="alert alert-success" id="successAlert"></div>
+            <div class="alert alert-error" id="errorAlert"></div>
+
+            <!-- 结果展示 -->
+            <div class="results-section">
+                <h3>转换结果</h3>
+                <div class="results-grid" id="resultsGrid">
+                    <div class="empty-state">
+                        暂无转换结果，请上传CHM文件进行转换
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const fileInput = document.getElementById('fileInput');
+        const fileInfo = document.getElementById('fileInfo');
+        const fileName = document.getElementById('fileName');
+        const fileSize = document.getElementById('fileSize');
+        const convertButton = document.getElementById('convertButton');
+        const progressSection = document.getElementById('progressSection');
+        const successAlert = document.getElementById('successAlert');
+        const errorAlert = document.getElementById('errorAlert');
+        const resultsGrid = document.getElementById('resultsGrid');
+        const uploadSection = document.getElementById('uploadSection');
+
+        let selectedFile = null;
+
+        // 文件选择处理
+        fileInput.addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                selectedFile = file;
+                fileName.textContent = file.name;
+                fileSize.textContent = formatFileSize(file.size);
+                fileInfo.style.display = 'block';
+                convertButton.disabled = false;
+            }
+        });
+
+        // 拖拽上传
+        uploadSection.addEventListener('dragover', function(e) {
+            e.preventDefault();
+            uploadSection.classList.add('dragover');
+        });
+
+        uploadSection.addEventListener('dragleave', function(e) {
+            e.preventDefault();
+            uploadSection.classList.remove('dragover');
+        });
+
+        uploadSection.addEventListener('drop', function(e) {
+            e.preventDefault();
+            uploadSection.classList.remove('dragover');
+            
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                const file = files[0];
+                if (file.name.toLowerCase().endsWith('.chm')) {
+                    fileInput.files = files;
+                    selectedFile = file;
+                    fileName.textContent = file.name;
+                    fileSize.textContent = formatFileSize(file.size);
+                    fileInfo.style.display = 'block';
+                    convertButton.disabled = false;
+                } else {
+                    showError('请选择CHM格式文件');
+                }
+            }
+        });
+
+        // 转换按钮点击
+        convertButton.addEventListener('click', function() {
+            if (!selectedFile) {
+                showError('请先选择文件');
+                return;
+            }
+
+            const format = document.querySelector('input[name="format"]:checked').value;
+            convertFile(selectedFile, format);
+        });
+
+        // 转换文件
+        function convertFile(file, format) {
+            const formData = new FormData();
+            formData.append('file', file);
+            formData.append('format', format);
+
+            // 显示进度
+            progressSection.style.display = 'block';
+            convertButton.disabled = true;
+            hideAlerts();
+
+            fetch('/upload', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                progressSection.style.display = 'none';
+                convertButton.disabled = false;
+
+                if (data.success) {
+                    showSuccess(data.message);
+                    loadResults();
+                } else {
+                    showError(data.message);
+                }
+            })
+            .catch(error => {
+                progressSection.style.display = 'none';
+                convertButton.disabled = false;
+                showError('转换失败: ' + error.message);
+            });
+        }
+
+        // 加载结果列表
+        function loadResults() {
+            fetch('/list')
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    displayResults(data.outputs);
+                }
+            })
+            .catch(error => {
+                console.error('加载结果失败:', error);
+            });
+        }
+
+        // 显示结果
+        function displayResults(outputs) {
+            if (outputs.length === 0) {
+                resultsGrid.innerHTML = '<div class="empty-state">暂无转换结果，请上传CHM文件进行转换</div>';
+                return;
+            }
+
+            resultsGrid.innerHTML = outputs.map(output => `
+                <div class="result-card">
+                    <div class="result-header">
+                        <div class="result-title">${output.name}</div>
+                        <div class="result-type">${output.type === 'file' ? '文件' : '目录'}</div>
+                    </div>
+                    <div class="result-info">
+                        <strong>大小:</strong> ${output.size}<br>
+                        <strong>创建时间:</strong> ${output.created}<br>
+                        ${output.file_count ? `<strong>文件数量:</strong> ${output.file_count} 个文件<br>` : ''}
+                    </div>
+                    <div class="result-actions">
+                        <a href="/download/${encodeURIComponent(output.name)}" class="btn btn-primary">📥 下载</a>
+                        <button onclick="deleteFile('${output.name}')" class="btn btn-danger">🗑️ 删除</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // 删除文件
+        function deleteFile(filename) {
+            if (confirm('确定要删除这个文件吗？')) {
+                fetch(`/delete/${encodeURIComponent(filename)}`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        showSuccess(data.message);
+                        loadResults();
+                    } else {
+                        showError(data.message);
+                    }
+                })
+                .catch(error => {
+                    showError('删除失败: ' + error.message);
+                });
+            }
+        }
+
+        // 显示成功消息
+        function showSuccess(message) {
+            successAlert.textContent = message;
+            successAlert.style.display = 'block';
+            setTimeout(() => {
+                successAlert.style.display = 'none';
+            }, 5000);
+        }
+
+        // 显示错误消息
+        function showError(message) {
+            errorAlert.textContent = message;
+            errorAlert.style.display = 'block';
+            setTimeout(() => {
+                errorAlert.style.display = 'none';
+            }, 5000);
+        }
+
+        // 隐藏所有消息
+        function hideAlerts() {
+            successAlert.style.display = 'none';
+            errorAlert.style.display = 'none';
+        }
+
+        // 格式化文件大小
+        function formatFileSize(bytes) {
+            if (bytes === 0) return '0 Bytes';
+            const k = 1024;
+            const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        }
+
+        // 页面加载时获取结果列表
+        document.addEventListener('DOMContentLoaded', function() {
+            loadResults();
+        });
+    </script>
+</body>
+</html>
